@@ -1,0 +1,257 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and contact preferences isolated by userId.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name for the user."
+        },
+        "town": {
+          "type": "string",
+          "description": "City or town in Botswana (e.g., Serowe, Gaborone)."
+        },
+        "headline": {
+          "type": "string",
+          "description": "Professional trade or role headline."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short biography and qualifications summary."
+        },
+        "contactNumber": {
+          "type": "string",
+          "description": "Optional phone or WhatsApp contact number."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Up to 10 certifications or trade skills."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "System-controlled verification status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "verified", "createdAt", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Community post for Jobs, Markets, or Linkup networking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["JOB", "MARKET", "LINKUP"],
+          "description": "Board tab category."
+        },
+        "statusBadge": {
+          "type": "string",
+          "enum": ["SEEKING_JOB", "HIRING", "FOR_SALE", "SERVICE", "LINKUP_OPEN"],
+          "description": "Status badge displayed on the listing card."
+        },
+        "title": {
+          "type": "string",
+          "description": "Listing headline or job role."
+        },
+        "subtitlePill": {
+          "type": "string",
+          "description": "Experience level, condition, or trade pill."
+        },
+        "priceText": {
+          "type": "string",
+          "description": "Optional salary or product price in Pula."
+        },
+        "description": {
+          "type": "string",
+          "description": "Full qualifications, product specs, or linkup pitch."
+        },
+        "town": {
+          "type": "string",
+          "description": "Town or city in Botswana."
+        },
+        "country": {
+          "type": "string",
+          "description": "Country name (Botswana)."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display name of the poster."
+        },
+        "contactLine": {
+          "type": "string",
+          "description": "Optional public inquiry phone/handle shown on the ad."
+        },
+        "visualTheme": {
+          "type": "string",
+          "enum": ["ELECTRICAL", "CONSTRUCTION", "TECH", "MARKET", "FASHION", "AGRI", "TRANSPORT", "GENERAL"],
+          "description": "Visual icon theme for the 3-panel showcase strip."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC", "DRAFT"],
+          "description": "PUBLIC for community board or DRAFT for owner-only."
+        },
+        "boostCount": {
+          "type": "integer",
+          "description": "Number of community/owner boosts."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "System-controlled verification badge."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp at creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp at last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "statusBadge",
+        "title",
+        "description",
+        "town",
+        "country",
+        "authorName",
+        "visualTheme",
+        "visibility",
+        "boostCount",
+        "verified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Direct Linkup conversation thread between two users.",
+      "type": "object",
+      "properties": {
+        "participantUids": {
+          "type": "array",
+          "description": "Exactly two participant UIDs."
+        },
+        "starterUid": {
+          "type": "string",
+          "description": "UID of the user who initiated the thread."
+        },
+        "starterName": {
+          "type": "string",
+          "description": "Display name of starter."
+        },
+        "recipientUid": {
+          "type": "string",
+          "description": "UID of the recipient user."
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Display name of recipient."
+        },
+        "listingId": {
+          "type": "string",
+          "description": "Optional referenced listing ID."
+        },
+        "listingTitle": {
+          "type": "string",
+          "description": "Optional referenced listing title."
+        },
+        "lastMessage": {
+          "type": "string",
+          "description": "Preview of the most recent message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp at creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp at last message (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "participantUids",
+        "starterUid",
+        "starterName",
+        "recipientUid",
+        "recipientName",
+        "lastMessage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a Linkup chat thread.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string",
+          "description": "UID of message sender."
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Display name of message sender."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body."
+        },
+        "participantUids": {
+          "type": "array",
+          "description": "Denormalized participant UIDs from parent ChatThread."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when sent (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["senderId", "senderName", "text", "participantUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated per authenticated user."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Community job, market, and linkup listings."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Direct linkup chat threads between two users."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a direct linkup chat thread."
+    }
+  }
+}

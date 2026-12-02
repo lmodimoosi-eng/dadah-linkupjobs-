@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">DADAH LinkupJobs</string>
+    <string name="search_placeholder">Search jobs, products, people...</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_jobs">Jobs</string>
+    <string name="tab_markets">Markets</string>
+    <string name="tab_linkup">Linkup</string>
+    <string name="my_profile_title">Profile</string>
+    <string name="cd_brand_logo">DADAH LinkupJobs and Markets logo</string>
+    <string name="cd_settings">Profile</string>
+    <string name="cd_add_listing">Post</string>
+    <string name="cd_edit_listing">Edit</string>
+    <string name="cd_boost_listing">Boost</string>
+    <string name="cd_call_poster">Call</string>
+    <string name="cd_whatsapp_poster">WhatsApp</string>
+    <string name="cd_delete_listing">Delete</string>
+    <string name="cd_clear_search">Clear</string>
+    <string name="cd_back">Close</string>
+    <string name="cd_profile_photo">Profile photo</string>
+    <string name="cd_listing_photo">Photo</string>
+    <string name="cd_download_photo">Download</string>
+    <string name="cd_remove_photo">Remove photo</string>
+</resources>

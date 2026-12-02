@@ -1,0 +1,6 @@
+{
+  "name": "DADAH LinkupJobs",
+  "description": "Botswana jobs, marketplace, and community linkup platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

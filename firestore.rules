@@ -1,0 +1,198 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.verified is bool &&
+             (!('town' in data) || (data.town is string && data.town.size() <= 60)) &&
+             (!('headline' in data) || (data.headline is string && data.headline.size() <= 80)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 400)) &&
+             (!('contactNumber' in data) || (data.contactNumber is string && data.contactNumber.size() <= 30)) &&
+             (!('skills' in data) || (data.skills is list && data.skills.size() <= 10 && (data.skills.size() == 0 || data.skills[0] is string)));
+    }
+
+    function isValidListing(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.category in ['JOB', 'MARKET', 'LINKUP'] &&
+             data.statusBadge in ['SEEKING_JOB', 'HIRING', 'FOR_SALE', 'SERVICE', 'LINKUP_OPEN'] &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1500 &&
+             data.town is string && data.town.size() >= 2 && data.town.size() <= 60 &&
+             data.country is string && data.country.size() >= 2 && data.country.size() <= 40 &&
+             data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60 &&
+             data.visualTheme in ['ELECTRICAL', 'CONSTRUCTION', 'TECH', 'MARKET', 'FASHION', 'AGRI', 'TRANSPORT', 'GENERAL'] &&
+             data.visibility in ['PUBLIC', 'DRAFT'] &&
+             data.boostCount is int && data.boostCount >= 0 &&
+             data.verified is bool &&
+             (!('subtitlePill' in data) || (data.subtitlePill is string && data.subtitlePill.size() <= 40)) &&
+             (!('priceText' in data) || (data.priceText is string && data.priceText.size() <= 30)) &&
+             (!('contactLine' in data) || (data.contactLine is string && data.contactLine.size() <= 30));
+    }
+
+    function isValidChatThread(data) {
+      return data.participantUids is list &&
+             data.participantUids.size() == 2 &&
+             data.participantUids[0] is string &&
+             data.participantUids[1] is string &&
+             data.participantUids[0] != data.participantUids[1] &&
+             data.starterUid is string &&
+             data.starterUid in data.participantUids &&
+             data.starterName is string && data.starterName.size() >= 1 && data.starterName.size() <= 60 &&
+             data.recipientUid is string &&
+             data.recipientUid in data.participantUids &&
+             data.recipientUid != data.starterUid &&
+             data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 60 &&
+             data.lastMessage is string && data.lastMessage.size() <= 500 &&
+             (!('listingId' in data) || (data.listingId is string && data.listingId.size() <= 128)) &&
+             (!('listingTitle' in data) || (data.listingTitle is string && data.listingTitle.size() <= 100));
+    }
+
+    function isValidChatMessage(data) {
+      return data.senderId is string &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+             data.participantUids is list &&
+             data.participantUids.size() == 2 &&
+             data.participantUids[0] is string &&
+             data.participantUids[1] is string &&
+             data.senderId in data.participantUids;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().verified == false &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'verified', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'town', 'headline', 'bio', 'contactNumber', 'skills', 'verified', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().verified == existing().verified &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'town', 'headline', 'bio', 'contactNumber', 'skills', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) &&
+                    (existing().visibility == 'PUBLIC' || (isSignedIn() && existing().userId == request.auth.uid));
+
+      allow list: if resource.data.visibility == 'PUBLIC' ||
+                     (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().verified == false &&
+                       incoming().boostCount == 0 &&
+                       incoming().keys().hasAll(['userId', 'category', 'statusBadge', 'title', 'description', 'town', 'country', 'authorName', 'visualTheme', 'visibility', 'boostCount', 'verified', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'category', 'statusBadge', 'title', 'subtitlePill', 'priceText', 'description', 'town', 'country', 'authorName', 'contactLine', 'visualTheme', 'visibility', 'boostCount', 'verified', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidListing(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       isValidListing(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().verified == existing().verified &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         // Owner edit action
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'statusBadge', 'title', 'subtitlePill', 'priceText', 'description', 'town', 'country', 'authorName', 'contactLine', 'visualTheme', 'visibility', 'boostCount', 'updatedAt'])) ||
+                         // Community boost (+1) action on public listings
+                         (existing().visibility == 'PUBLIC' &&
+                          incoming().boostCount == existing().boostCount + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['boostCount', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(listingId) && existing().userId == request.auth.uid;
+    }
+
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && request.auth.uid in existing().participantUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participantUids;
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       incoming().starterUid == request.auth.uid &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().keys().hasAll(['participantUids', 'starterUid', 'starterName', 'recipientUid', 'recipientName', 'lastMessage', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['participantUids', 'starterUid', 'starterName', 'recipientUid', 'recipientName', 'listingId', 'listingTitle', 'lastMessage', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidChatThread(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       isValidChatThread(incoming()) &&
+                       request.auth.uid in existing().participantUids &&
+                       incoming().participantUids == existing().participantUids &&
+                       incoming().starterUid == existing().starterUid &&
+                       incoming().recipientUid == existing().recipientUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'listingId', 'listingTitle', 'updatedAt']);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && request.auth.uid in existing().participantUids;
+        allow list: if isSignedIn() && isValidId(chatId) && request.auth.uid in resource.data.participantUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         incoming().senderId == request.auth.uid &&
+                         request.auth.uid in incoming().participantUids &&
+                         incoming().keys().hasAll(['senderId', 'senderName', 'text', 'participantUids', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderId', 'senderName', 'text', 'participantUids', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidChatMessage(incoming()) &&
+                         exists(/databases/$(database)/documents/chats/$(chatId)) &&
+                         incoming().participantUids == get(/databases/$(database)/documents/chats/$(chatId)).data.participantUids;
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}
